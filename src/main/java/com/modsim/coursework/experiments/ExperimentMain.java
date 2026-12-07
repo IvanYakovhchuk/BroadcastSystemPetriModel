@@ -58,9 +58,9 @@ public final class ExperimentMain {
             );
         }
 
-        System.out.println("\n=== ЕТАП 3: Пошук оптимуму методом мультистартового дискретного покоординатного спуску ===");
+        System.out.println("\n=== ЕТАП 3: Пошук оптимуму методом мультистартового дискретного локального пошуку ===");
         OptimizationExperimentRunner optRunner = new OptimizationExperimentRunner(engine);
-        OptimizationExperimentRunner.CoordinateDescentReport searchReport = optRunner.runCoordinateDescent(
+        OptimizationExperimentRunner.LocalSearchReport searchReport = optRunner.runMultiStartLocalSearch(
                 transientReport.recommendedTPer(),
                 sampleReport.recommendedReplications()
         );

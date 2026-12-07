@@ -95,7 +95,7 @@ public final class OptimizationExperimentRunner {
     ) {
     }
 
-    public record CoordinateDescentReport(
+    public record LocalSearchReport(
             double tPer,
             double tMod,
             int replicationsPerN,
@@ -117,9 +117,6 @@ public final class OptimizationExperimentRunner {
         this.engine = engine;
     }
 
-    /**
-     * Виконує паралельне оцінювання одного рівня {@code n} за фіксованим {@code seed = baseSeed + n * 100_000L}.
-     */
     public NPointSummary evaluateN(int n, double tPer, double tMod, int replicationsPerN, long baseSeed) {
         final long levelBaseSeed = baseSeed + n * 100_000L;
 
@@ -187,8 +184,8 @@ public final class OptimizationExperimentRunner {
         );
     }
 
-    public CoordinateDescentReport runCoordinateDescent(double tPer, int replicationsPerN) {
-        return runCoordinateDescent(
+    public LocalSearchReport runMultiStartLocalSearch(double tPer, int replicationsPerN) {
+        return runMultiStartLocalSearch(
                 tPer,
                 DEFAULT_MOD_TIME,
                 replicationsPerN,
@@ -199,9 +196,9 @@ public final class OptimizationExperimentRunner {
     }
 
     /**
-     * Мультистартовий дискретний покоординатний спуск з адаптивним дробленням кроку (step /= 2) та мемоізацією.
+     * Мультистартовий дискретний локальний пошук з адаптивним дробленням кроку (step /= 2) та мемоізацією.
      */
-    public CoordinateDescentReport runCoordinateDescent(
+    public LocalSearchReport runMultiStartLocalSearch(
             double tPer,
             double tMod,
             int replicationsPerN,
@@ -293,7 +290,7 @@ public final class OptimizationExperimentRunner {
         int totalRunsExecuted = uniqueEvaluatedN * replicationsPerN;
         double elapsedSeconds = (System.nanoTime() - startNs) / 1_000_000_000.0;
 
-        return new CoordinateDescentReport(
+        return new LocalSearchReport(
                 tPer,
                 tMod,
                 replicationsPerN,
@@ -428,7 +425,7 @@ public final class OptimizationExperimentRunner {
         Files.writeString(path, sb.toString(), StandardCharsets.UTF_8);
     }
 
-    public void writeSearchTraceCsv(CoordinateDescentReport report, Path path) throws IOException {
+    public void writeSearchTraceCsv(LocalSearchReport report, Path path) throws IOException {
         Path parent = path.getParent();
         if (parent != null) {
             Files.createDirectories(parent);

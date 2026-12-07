@@ -135,9 +135,9 @@ class ExperimentsTest {
     }
 
     @Test
-    void multiStartCoordinateDescentFindsGlobalOptimumWithFewerEvaluations() {
+    void multiStartLocalSearchFindsGlobalOptimumWithFewerEvaluations() {
         OptimizationExperimentRunner optRunner = new OptimizationExperimentRunner(engine);
-        OptimizationExperimentRunner.CoordinateDescentReport report = optRunner.runCoordinateDescent(
+        OptimizationExperimentRunner.LocalSearchReport report = optRunner.runMultiStartLocalSearch(
                 7680.0,
                 OptimizationExperimentRunner.DEFAULT_MOD_TIME,
                 54,
@@ -152,12 +152,12 @@ class ExperimentsTest {
         assertEquals(report.uniqueEvaluatedN() * 54, report.totalRunsExecuted());
         assertTrue(report.optimalPoint().relErrT_pct() <= 2.0);
 
-        OptimizationExperimentRunner.CoordinateDescentReport quickFirst = optRunner.runCoordinateDescent(
+        OptimizationExperimentRunner.LocalSearchReport quickFirst = optRunner.runMultiStartLocalSearch(
                 960.0, 28_800.0, 8, 777_000L,
                 OptimizationExperimentRunner.DEFAULT_START_POINTS,
                 OptimizationExperimentRunner.DEFAULT_INITIAL_STEP
         );
-        OptimizationExperimentRunner.CoordinateDescentReport quickSecond = optRunner.runCoordinateDescent(
+        OptimizationExperimentRunner.LocalSearchReport quickSecond = optRunner.runMultiStartLocalSearch(
                 960.0, 28_800.0, 8, 777_000L,
                 OptimizationExperimentRunner.DEFAULT_START_POINTS,
                 OptimizationExperimentRunner.DEFAULT_INITIAL_STEP
