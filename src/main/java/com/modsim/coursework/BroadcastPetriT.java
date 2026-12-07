@@ -65,9 +65,9 @@ public class BroadcastPetriT extends PetriT {
         }
     }
 
-    public int actOutAt(PetriP[] listP, double t, double eps) {
+    public int actOutAt(PetriP[] listP, double t) {
         int count = 0;
-        while (getBuffer() > 0 && Math.abs(getMinTime() - t) <= eps) {
+        while (getBuffer() > 0 && getMinTime() == t) {
             actOut(listP, t);
             count++;
         }

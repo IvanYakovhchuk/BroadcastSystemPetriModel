@@ -1,10 +1,14 @@
 package com.modsim.coursework;
 
 import org.junit.jupiter.api.Test;
+import ua.stetsenkoinna.petriobj.ArcIn;
+import ua.stetsenkoinna.petriobj.ArcOut;
 import ua.stetsenkoinna.petriobj.ExceptionInvalidTimeDelay;
 import ua.stetsenkoinna.petriobj.PetriNet;
 import ua.stetsenkoinna.petriobj.PetriObjModel;
+import ua.stetsenkoinna.petriobj.PetriP;
 import ua.stetsenkoinna.petriobj.PetriSim;
+import ua.stetsenkoinna.petriobj.PetriT;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -205,5 +209,42 @@ class SimulationEngineTest {
         objects.add(new BroadcastPetriSim(net, config));
         PetriObjModel model = new PetriObjModel(objects);
         assertDoesNotThrow(model::validateStructure);
+    }
+
+    @Test
+    void markerExitOccursOnlyAtExactScheduledTime() throws ExceptionInvalidTimeDelay {
+        PetriP.initNext();
+        PetriT.initNext();
+        ArcIn.initNext();
+        ArcOut.initNext();
+
+        PetriP pIn = new PetriP("In", 1);
+        PetriP pOut = new PetriP("Out", 0);
+        BroadcastPetriT transition = new BroadcastPetriT(
+                "T_exact", 10.0, 0,
+                BroadcastPetriT.TransitionKind.SINGLE_TIMED,
+                new RandomGenerators(1L)
+        );
+        ArrayList<PetriP> dP = new ArrayList<>(List.of(pIn, pOut));
+        ArrayList<PetriT> dT = new ArrayList<>(List.of(transition));
+        ArrayList<ArcIn> dIn = new ArrayList<>(List.of(new ArcIn(pIn, transition, 1)));
+        ArrayList<ArcOut> dOut = new ArrayList<>(List.of(new ArcOut(transition, pOut, 1)));
+        PetriNet net = new PetriNet("ExactExitTest", dP, dT, dIn, dOut);
+        PetriP[] places = net.getListP();
+
+        transition.actIn(places, 0.0);
+
+        assertEquals(10.0, transition.getMinTime());
+        assertEquals(0, transition.actOutAt(places, 10.0 - 1e-10));
+        assertEquals(1, transition.getBuffer());
+        assertEquals(0, pOut.getMark());
+
+        assertEquals(0, transition.actOutAt(places, 10.0 + 1e-10));
+        assertEquals(1, transition.getBuffer());
+        assertEquals(0, pOut.getMark());
+
+        assertEquals(1, transition.actOutAt(places, 10.0));
+        assertEquals(0, transition.getBuffer());
+        assertEquals(1, pOut.getMark());
     }
 }

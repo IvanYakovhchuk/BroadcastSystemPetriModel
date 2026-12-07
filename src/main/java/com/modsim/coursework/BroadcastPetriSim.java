@@ -83,14 +83,14 @@ public class BroadcastPetriSim extends PetriSim {
             stepObserver.accept(this);
         }
 
-        while (t < tKin - SimulationConfig.EPS) {
+        while (t < tKin) {
             eventMin();
             double tEvent = getTimeMin();
             if (tEvent == Double.MAX_VALUE) {
                 break;
             }
 
-            double tNext = (!statsActive && tEvent > tPer + SimulationConfig.EPS)
+            double tNext = (!statsActive && tEvent > tPer)
                     ? tPer
                     : Math.min(tEvent, tKin);
 
@@ -108,12 +108,12 @@ public class BroadcastPetriSim extends PetriSim {
             t = tNext;
             setTimeCurr(t);
 
-            if (SimulationEngine.isEqual(t, tEvent) && t < tKin - SimulationConfig.EPS) {
+            if (t == tEvent && t < tKin) {
                 executeExits(t, logger);
                 executePriorityEntries(t, logger);
             }
 
-            if (!statsActive && SimulationEngine.isEqual(t, tPer)) {
+            if (!statsActive && t == tPer) {
                 resetStatistics();
                 statsActive = true;
                 if (logger != null) {
@@ -157,7 +157,7 @@ public class BroadcastPetriSim extends PetriSim {
 
     private void executeExits(double t, EventLogger logger) {
         for (BroadcastPetriT tr : singleTimedTransitions) {
-            int exited = tr.actOutAt(places, t, SimulationConfig.EPS);
+            int exited = tr.actOutAt(places, t);
             if (exited > 0) {
                 totalEvents += exited;
                 if (logger != null) {
@@ -166,7 +166,7 @@ public class BroadcastPetriSim extends PetriSim {
             }
         }
 
-        int t9Exited = t9Transition.actOutAt(places, t, SimulationConfig.EPS);
+        int t9Exited = t9Transition.actOutAt(places, t);
         for (int i = 0; i < t9Exited; i++) {
             totalEvents++;
             if (logger != null) {
