@@ -247,4 +247,61 @@ class SimulationEngineTest {
         assertEquals(0, transition.getBuffer());
         assertEquals(1, pOut.getMark());
     }
+
+    @Test
+    void modelParametersSensitivityMatchesAnalyticalExpectations() {
+        assertEquals(16, new VerificationRunner(engine).defaultScenarios().size());
+
+        SimulationConfig baseCfg = SimulationConfig.builder()
+                .tPer(VerificationRunner.VERIFICATION_T_PER)
+                .tMod(VerificationRunner.VERIFICATION_T_MOD)
+                .seed(42L)
+                .build();
+        SimulationResult base = engine.run(baseCfg);
+
+        SimulationResult doubledCapex = engine.run(baseCfg.toBuilder().capexS(2_000_000.0).build());
+        assertEquals(base.annualProfitP(), doubledCapex.annualProfitP(), 1e-9);
+        assertEquals(2.0 * base.paybackPeriodT(), doubledCapex.paybackPeriodT(), 1e-9);
+
+        SimulationResult reducedDays = engine.run(baseCfg.toBuilder().dRik(250).build());
+        assertEquals(base.annualProfitP() * 250.0 / 365.0, reducedDays.annualProfitP(), 1e-6);
+        assertEquals(base.paybackPeriodT() * 365.0 / 250.0, reducedDays.paybackPeriodT(), 1e-6);
+
+        SimulationResult higherBroadcastCost = engine.run(baseCfg.toBuilder().cMov(150.0).build());
+        assertEquals(base.totalRevenueR(), higherBroadcastCost.totalRevenueR(), 1e-9);
+        assertEquals(1.5 * base.totalCostC(), higherBroadcastCost.totalCostC(), 1e-9);
+        assertTrue(higherBroadcastCost.annualProfitP() < base.annualProfitP());
+
+        SimulationResult higherAdTariff = engine.run(baseCfg.toBuilder().cRekl(400.0).build());
+        assertEquals(base.totalCostC(), higherAdTariff.totalCostC(), 1e-9);
+        assertEquals(base.totalRevenueR() * (400.0 / 300.0), higherAdTariff.totalRevenueR(), 1e-6);
+        assertTrue(higherAdTariff.annualProfitP() > base.annualProfitP());
+
+        SimulationResult higherPartialDiscount = engine.run(baseCfg.toBuilder().deltaChast(0.30).build());
+        assertEquals(base.p11Arrived(), higherPartialDiscount.p11Arrived());
+        assertEquals(base.p16Expired(), higherPartialDiscount.p16Expired());
+        assertEquals(base.p25QueuedFull(), higherPartialDiscount.p25QueuedFull());
+        assertEquals(base.p26QueuedPartial(), higherPartialDiscount.p26QueuedPartial());
+        assertTrue(higherPartialDiscount.totalRevenueR() < base.totalRevenueR());
+        assertTrue(higherPartialDiscount.annualProfitP() < base.annualProfitP());
+
+        SimulationResult higherQueueDiscount = engine.run(baseCfg.toBuilder().deltaCherg(0.50).build());
+        assertEquals(base.p11Arrived(), higherQueueDiscount.p11Arrived());
+        assertEquals(base.p16Expired(), higherQueueDiscount.p16Expired());
+        assertEquals(base.p25QueuedFull(), higherQueueDiscount.p25QueuedFull());
+        assertEquals(base.p26QueuedPartial(), higherQueueDiscount.p26QueuedPartial());
+        assertTrue(higherQueueDiscount.totalRevenueR() < base.totalRevenueR());
+        assertTrue(higherQueueDiscount.annualProfitP() < base.annualProfitP());
+
+        SimulationResult shorterExpiry = engine.run(baseCfg.toBuilder().tZast(60.0).build());
+        assertTrue(shorterExpiry.p16Expired() > base.p16Expired());
+        assertTrue(shorterExpiry.avgQueueLength() < base.avgQueueLength());
+
+        SimulationResult shorterDay = engine.run(baseCfg.toBuilder().tDob(480.0).build());
+        assertTrue(shorterDay.annualProfitP() < base.annualProfitP());
+
+        SimulationResult higherQuota = engine.run(baseCfg.toBuilder().alpha(0.15).build());
+        assertTrue(higherQuota.p16Expired() < base.p16Expired());
+        assertTrue(higherQuota.annualProfitP() > base.annualProfitP());
+    }
 }
