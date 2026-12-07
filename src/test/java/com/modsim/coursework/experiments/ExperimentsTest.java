@@ -133,4 +133,37 @@ class ExperimentsTest {
             );
         }
     }
+
+    @Test
+    void multiStartCoordinateDescentFindsGlobalOptimumWithFewerEvaluations() {
+        OptimizationExperimentRunner optRunner = new OptimizationExperimentRunner(engine);
+        OptimizationExperimentRunner.CoordinateDescentReport report = optRunner.runCoordinateDescent(
+                7680.0,
+                OptimizationExperimentRunner.DEFAULT_MOD_TIME,
+                54,
+                OptimizationExperimentRunner.DEFAULT_BASE_SEED,
+                OptimizationExperimentRunner.DEFAULT_START_POINTS,
+                OptimizationExperimentRunner.DEFAULT_INITIAL_STEP
+        );
+
+        assertEquals(4, report.trajectories().size());
+        assertEquals(14, report.optimalPoint().n());
+        assertTrue(report.uniqueEvaluatedN() < 53, "Пошук має оцінити менше рівнів N, ніж повний перебір");
+        assertEquals(report.uniqueEvaluatedN() * 54, report.totalRunsExecuted());
+        assertTrue(report.optimalPoint().relErrT_pct() <= 2.0);
+
+        OptimizationExperimentRunner.CoordinateDescentReport quickFirst = optRunner.runCoordinateDescent(
+                960.0, 28_800.0, 8, 777_000L,
+                OptimizationExperimentRunner.DEFAULT_START_POINTS,
+                OptimizationExperimentRunner.DEFAULT_INITIAL_STEP
+        );
+        OptimizationExperimentRunner.CoordinateDescentReport quickSecond = optRunner.runCoordinateDescent(
+                960.0, 28_800.0, 8, 777_000L,
+                OptimizationExperimentRunner.DEFAULT_START_POINTS,
+                OptimizationExperimentRunner.DEFAULT_INITIAL_STEP
+        );
+        assertEquals(quickFirst.optimalPoint().n(), quickSecond.optimalPoint().n());
+        assertEquals(quickFirst.uniqueEvaluatedN(), quickSecond.uniqueEvaluatedN());
+        assertEquals(quickFirst.optimalPoint().meanT(), quickSecond.optimalPoint().meanT(), 1e-12);
+    }
 }

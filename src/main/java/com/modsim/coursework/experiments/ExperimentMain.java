@@ -5,6 +5,7 @@ import com.modsim.coursework.SimulationEngine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Locale;
 
 public final class ExperimentMain {
@@ -57,8 +58,47 @@ public final class ExperimentMain {
             );
         }
 
-        System.out.println("\n=== ЕТАП 3: Повний пошук оптимуму N* ∈ {12..64} + ANOVA ===");
+        System.out.println("\n=== ЕТАП 3: Пошук оптимуму методом мультистартового дискретного покоординатного спуску ===");
         OptimizationExperimentRunner optRunner = new OptimizationExperimentRunner(engine);
+        OptimizationExperimentRunner.CoordinateDescentReport searchReport = optRunner.runCoordinateDescent(
+                transientReport.recommendedTPer(),
+                sampleReport.recommendedReplications()
+        );
+        optRunner.writeSearchTraceCsv(searchReport, outDir.resolve("optimization_search_trace.csv"));
+
+        OptimizationExperimentRunner.NPointSummary searchOpt = searchReport.optimalPoint();
+        System.out.printf(
+                Locale.US,
+                "Старти: %s | Початковий крок Delta_0 = %d%n",
+                Arrays.toString(searchReport.startPoints()),
+                searchReport.initialStep()
+        );
+        for (OptimizationExperimentRunner.StartTrajectory tr : searchReport.trajectories()) {
+            OptimizationExperimentRunner.NPointSummary loc = tr.localOptPoint();
+            System.out.printf(
+                    Locale.US,
+                    "  Старт #%d: N0=%d -> локальний мінімум N=%d | p=%.2f грн/рік, T=%.6f роки, ітерацій=%d%n",
+                    tr.startIndex(), tr.startN(), tr.localOptN(), loc.meanP(), loc.meanT(), tr.steps().size()
+            );
+        }
+        double savedPct = 100.0 * (1.0 - searchReport.uniqueEvaluatedN() / 53.0);
+        System.out.printf(
+                Locale.US,
+                "Оцінено унікальних рівнів N: %d із 53 (%d прогонів, економія обчислень %.1f%%) за %.2f с%n",
+                searchReport.uniqueEvaluatedN(),
+                searchReport.totalRunsExecuted(),
+                savedPct,
+                searchReport.elapsedSeconds()
+        );
+        System.out.printf(
+                Locale.US,
+                "Знайдений глобальний оптимум N* = %d (T_п=%.4f хв, T_зм=%.4f хв) | p = %.2f ± %.2f грн/рік (eps=%.4f%%) | T = %.6f ± %.6f роки (eps=%.4f%%)%n",
+                searchOpt.n(), searchOpt.tPMin(), searchOpt.tZmMin(),
+                searchOpt.meanP(), searchOpt.ciHalfP(), searchOpt.relErrP_pct(),
+                searchOpt.meanT(), searchOpt.ciHalfT(), searchOpt.relErrT_pct()
+        );
+
+        System.out.println("\n=== ЕТАП 4: Контрольний профіль N ∈ {12..64} та однофакторний ANOVA ===");
         OptimizationExperimentRunner.OptimizationReport optReport = optRunner.runFullSweep(
                 transientReport.recommendedTPer(),
                 sampleReport.recommendedReplications()
@@ -69,10 +109,11 @@ public final class ExperimentMain {
         OptimizationExperimentRunner.NPointSummary opt = optReport.optimalPoint();
         System.out.printf(
                 Locale.US,
-                "Оптимум N* = %d (T_п=%.4f хв, T_зм=%.4f хв) | p = %.2f ± %.2f грн/рік (eps=%.4f%%) | T = %.6f ± %.6f роки (eps=%.4f%%)%n",
-                opt.n(), opt.tPMin(), opt.tZmMin(),
-                opt.meanP(), opt.ciHalfP(), opt.relErrP_pct(),
-                opt.meanT(), opt.ciHalfT(), opt.relErrT_pct()
+                "Контрольний мінімум N* = %d | p = %.2f ± %.2f грн/рік | T = %.6f ± %.6f роки | Збіг із контрольним профілем: %s%n",
+                opt.n(),
+                opt.meanP(), opt.ciHalfP(),
+                opt.meanT(), opt.ciHalfT(),
+                searchOpt.n() == opt.n()
         );
 
         System.out.println("\nТоп-5 найкращих значень N (перевірка перекриття 95% ДІ T із N*):");
